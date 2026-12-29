@@ -17,6 +17,7 @@ from auction.clearing import (
     curve_points,
     exchange_revenue,
 )
+from auction.ladder import LADDER, product_deposits
 from auction.loader import load_orders
 
 st.set_page_config(page_title="GPU Capacity Auction (demo)", page_icon="⚖️", layout="wide")
@@ -219,6 +220,94 @@ st.caption(
     "Exchange revenue = %s%% provider fee + %s%% buyer fee of each cleared contract. "
     "A product with no cross earns $0. Fees are illustrative; no real money moves."
     % (revenue.provider_fee_pct.normalize(), revenue.buyer_fee_pct.normalize())
+)
+
+# ---------------- Contract-length ladder ----------------
+st.divider()
+st.subheader("Contract-length ladder")
+st.markdown(
+    "Like electricity markets, the shorter the contract, the faster and more often the auction runs. "
+    "Short spot capacity clears every few minutes with no deposit; long contracts are auctioned rarely, "
+    "months ahead, with a deposit that grows with the commitment."
+)
+def _md(text: str) -> str:
+    return text.replace("|", "/")
+
+
+_ladder_md = [
+    "| Contract length | Auction cadence | Bidding window | Delivery lead time | Interruptible? | Buyer deposit | Basis |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+]
+for row in LADDER:
+    _ladder_md.append(
+        "| " + " | ".join(
+            _md(v) for v in (
+                row.contract_length,
+                row.auction_cadence,
+                row.bidding_window,
+                row.delivery_lead_time,
+                row.interruptible,
+                "%d%%" % row.deposit_pct,
+                "Illustrative" if row.illustrative else "Mirrors Compute Exchange",
+            )
+        ) + " |"
+    )
+st.markdown("\n".join(_ladder_md))
+ladder_chart = pd.DataFrame(
+    {
+        "Contract length": [row.contract_length for row in LADDER],
+        "Buyer deposit %": [float(row.deposit_pct) for row in LADDER],
+        "order": list(range(len(LADDER))),
+    }
+)
+st.altair_chart(
+    alt.Chart(ladder_chart)
+    .mark_bar(color="#1e3a5f")
+    .encode(
+        x=alt.X("Contract length:N", sort=alt.SortField("order"), title=None,
+               axis=alt.Axis(labelAngle=-25)),
+        y=alt.Y("Buyer deposit %:Q", title="Buyer deposit (% of contract)"),
+        tooltip=["Contract length", "Buyer deposit %"],
+    )
+    .properties(height=230),
+    width="stretch",
+)
+st.caption(
+    "Only the 12-month row mirrors a real event: Compute Exchange's Dec 2, 2026 six-hour auction for "
+    "12-month contracts starting April 1, 2027, where buyers put down 20% of contract value "
+    "([Blockspace](https://blockspace.media/insight/compute-exchange-nvidia-gpu-auction/), "
+    "[Compute Exchange](https://www.compute.exchange/blogs/how-the-gtc-dc-capacity-auction-works)). "
+    "Every other row, including its deposit, is an illustrative design choice."
+)
+
+deposits = product_deposits(results)
+st.markdown("**Buyer deposits for this sample auction**")
+st.dataframe(
+    pd.DataFrame(
+        [
+            {
+                "Product": d.product_key,
+                "Ladder row": d.ladder_row,
+                "Contract value (USD)": float(d.contract_value),
+                "Buyer deposit %": float(d.deposit_pct),
+                "Buyer deposit (USD)": float(d.deposit),
+            }
+            for d in deposits
+        ]
+    ),
+    hide_index=True,
+    width="stretch",
+    column_config={
+        "Contract value (USD)": st.column_config.NumberColumn(format="$%,.2f"),
+        "Buyer deposit %": st.column_config.NumberColumn(format="%.0f%%"),
+        "Buyer deposit (USD)": st.column_config.NumberColumn(format="$%,.2f"),
+    },
+)
+st.caption(
+    "Buyer deposit = contract value × the deposit %% of the product's ladder row "
+    "(spot = 0%%, 1-month = 10%%, 12-month = 20%%). Total buyer deposits: $%s. "
+    "A deposit is held as security, not exchange revenue. Sample math only."
+    % format(sum((d.deposit for d in deposits), Decimal("0")), ",.2f")
 )
 
 # ---------------- Per-product view ----------------

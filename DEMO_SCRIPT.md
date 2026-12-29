@@ -22,6 +22,8 @@ One product, H100 one-month in US-East, doesn't cross at all, so nothing trades.
 
 And the exchange gets paid too: with a 3 percent provider fee, this sample auction earns the exchange about 107,700 dollars, and sellers still get the rest.
 
+And like electricity markets, the shorter the contract, the faster the auction runs: spot clears every few minutes with no deposit, while 12-month contracts are auctioned quarterly with a 20 percent deposit.
+
 I also added a niche angle: idle university and regional data center capacity. If I remove those sellers, you can see how supply changes the price. And I can add a what-if order to show how one new bid moves the result."
 
 ---

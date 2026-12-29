@@ -72,6 +72,7 @@ The 5.60 bid matches the 4.60 ask (16 GPUs), and the 5.20 bid matches the 4.80 a
 - **University / regional toggle**: remove that supply and re-clear.
 - **Exchange fees** (sidebar): set a provider fee % and a buyer fee %, and see what the exchange earns.
 - **Exchange revenue**: total exchange revenue for the auction, cleared contract value, net payout to sellers, buyers' total, and a per-product revenue table.
+- **Contract-length ladder**: how often each contract length is auctioned, its bidding window, delivery lead time, and buyer deposit, plus the deposit each product in the sample auction would require.
 
 ## Quick start
 
@@ -94,7 +95,7 @@ Run the checks:
 python -m unittest discover -s tests
 ```
 
-The tests cover an empty book, a one-sided book, no cross, exact cross, midpoint rounding, partial fills on the bid and ask side, price-time tie-breaks, multiple products, limit checks, the sample book, and the exchange fee math (zero fee, basic math, a no-cross product, both fees combined).
+The tests cover an empty book, a one-sided book, no cross, exact cross, midpoint rounding, partial fills on the bid and ask side, price-time tie-breaks, multiple products, limit checks, the sample book, and the exchange fee math (zero fee, basic math, a no-cross product, both fees combined), plus the contract-length ladder (ordering, term mapping, and deposit math).
 
 ## Business model / exchange revenue
 
@@ -126,6 +127,32 @@ For reference, Compute Exchange's real December 2026 auction charged providers 4
 | **Total** | **$3,590,090.85** | **$107,702.73** |
 
 Sellers would net $3,482,388.12. All figures are sample data; no real money moves.
+
+## Why a contract-length ladder
+
+Electricity markets sell power in layers: real-time and day-ahead markets for the next hours, then weekly, monthly, quarterly, and yearly contracts further out. This demo borrows that shape for GPU capacity: the shorter the contract, the faster and more often the auction runs. Short spot capacity clears every 5–15 minutes, can be interrupted, and needs no deposit, which suits buyers who want compute right now and sellers with idle hours to fill. Long contracts trade the other way: they are auctioned rarely, with months of lead time, so both sides can plan and finance the commitment. Deposits scale with the term because a longer contract ties up more money and carries more risk if a buyer walks away; a 12-month buyer has far more at stake than someone renting the next hour.
+
+| Contract length | Auction cadence | Bidding window | Delivery lead time | Interruptible? | Buyer deposit % | Basis |
+| --- | --- | --- | --- | --- | --- | --- |
+| Next hour to 24 hours (spot) | Continuous, clears every 5–15 min | Always open; pay as you go | Within the hour | Yes | 0% | Illustrative |
+| 1 week | Daily | Closes the evening before | Next day | No | 5% | Illustrative |
+| 1 month | Weekly | A few hours | Next week | No | 10% | Illustrative |
+| Quarter / half year | Monthly | About a day | A few weeks out | No | 15% | Illustrative |
+| 12 months or more | Quarterly | About 6 hours | Months ahead | No | 20% | Mirrors Compute Exchange |
+
+The 12-month row mirrors Compute Exchange's December 2, 2026 six-hour auction for 12-month contracts starting April 1, 2027, where buyers put down 20% of the contract value ([Blockspace](https://blockspace.media/insight/compute-exchange-nvidia-gpu-auction/), [how the auction works](https://www.compute.exchange/blogs/how-the-gtc-dc-capacity-auction-works)). Every other row, including its deposit, is an illustrative design choice. The ladder is defined in `auction/ladder.py`.
+
+In the app, each product in the sample auction is mapped to its ladder row by term (spot → 0%, 1-month → 10%, 12-month → 20%), and the buyer deposit is contract value × that deposit %. A deposit is held as security; it is not exchange revenue.
+
+| Product | Buyer deposit % | Buyer deposit |
+| --- | --- | --- |
+| B200, US-East, 12-month, 8x | 20% | $351,360.00 |
+| B300, US-East, 12-month, 8x | 20% | $365,414.40 |
+| H100, US-Central, spot, 8x | 0% | $0.00 |
+| A100, US-Central, spot, 1x | 0% | $0.00 |
+| L40S, US-West, 1-month, 1x | 10% | $605.90 |
+| H100, US-East, 1-month, 8x (no cross) | 10% | $0.00 |
+| **Total** | | **$717,380.30** |
 
 ## How it would be deployed
 
@@ -160,6 +187,7 @@ ai-gpu-capacity-auction/
   LICENSE                   MIT, Copyright (c) 2026 Daniel McBrearty
   DEMO_SCRIPT.md            ~1-minute talk track for interviews
   auction/clearing.py       Products, orders, uniform-price clearing rule, exchange fees
+  auction/ladder.py         Contract-length ladder and buyer deposit math
   auction/loader.py         Sample order book loader
   data/sample_order_book.csv  Sample bids and asks (labeled sample)
   screenshots/              App screenshot
