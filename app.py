@@ -19,6 +19,7 @@ from auction.clearing import (
 )
 from auction.ladder import LADDER, product_deposits
 from auction.loader import load_orders
+from api import ui as account_ui
 
 st.set_page_config(page_title="GPU Capacity Auction (demo)", page_icon="⚖️", layout="wide")
 
@@ -54,13 +55,28 @@ st.title("GPU Compute Capacity Auction")
 st.markdown(
     '<div class="demo-banner"><b>Portfolio demo, not a real exchange.</b> '
     "Every participant, order, and price here is <b>sample data</b>. No real money moves, "
-    "no accounts, no real institution participates. University and regional data center "
+    "no real institution participates. Accounts and verification in this demo are simulated. University and regional data center "
     "sellers are fictional and show how idle academic or regional capacity could be listed.</div>",
     unsafe_allow_html=True,
 )
 st.caption(
     "Portfolio project #13 · uniform-price double auction · one clearing price per standardized product"
 )
+
+# ---------------- Page picker: market view or account pages ----------------
+PAGES = ["Market view", "Sign up", "Log in", "My account", "Admin"]
+_qp = st.query_params.get("page")
+with st.sidebar:
+    page = st.radio(
+        "Page", PAGES, key="page",
+        index=PAGES.index(_qp) if _qp in PAGES else 0,
+    )
+    account_ui.sidebar_account_box()
+    st.divider()
+
+if page != "Market view":
+    account_ui.PAGES[page]()
+    st.stop()
 
 # ---------------- Sidebar: filters and a what-if order ----------------
 with st.sidebar:

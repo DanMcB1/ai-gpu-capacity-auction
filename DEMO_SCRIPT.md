@@ -2,7 +2,7 @@
 
 A talk track you can say out loud in an interview. Plain language. Practice it once with the app open on the B200 12-month product.
 
-**Setup:** `streamlit run app.py` is already running. The product picker is on **B200 | US-East | 12-month | 8x**.
+**Setup:** `./run.sh` is already running (backend API + UI). The product picker is on **B200 | US-East | 12-month | 8x**.
 
 ---
 
@@ -24,7 +24,13 @@ And the exchange gets paid too: with a 3 percent provider fee, this sample aucti
 
 And like electricity markets, the shorter the contract, the faster the auction runs: spot clears every few minutes with no deposit, while 12-month contracts are auctioned quarterly with a 20 percent deposit.
 
-I also added a niche angle: idle university and regional data center capacity. If I remove those sellers, you can see how supply changes the price. And I can add a what-if order to show how one new bid moves the result."
+I also added a niche angle: idle university and regional data center capacity. If I remove those sellers, you can see how supply changes the price. And I can add a what-if order to show how one new bid moves the result.
+
+Behind the screen there's now a backend: buyers and sellers can sign up, a demo admin approves them with mock verification, and they post bids and asks that are saved in a database.
+
+The admin clicks Run auction now, and the results, fills, fees, and deposits are saved, and each participant sees their own fills.
+
+And every match issues a Compute Capacity Title, like a car title for GPU time, with a tamper-evident hash and a chain of custody if it's resold."
 
 ---
 
