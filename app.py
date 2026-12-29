@@ -8,7 +8,15 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from auction.clearing import Order, Product, clear_all, curve_points
+from auction.clearing import (
+    DEFAULT_BUYER_FEE_PCT,
+    DEFAULT_PROVIDER_FEE_PCT,
+    Order,
+    Product,
+    clear_all,
+    curve_points,
+    exchange_revenue,
+)
 from auction.loader import load_orders
 
 st.set_page_config(page_title="GPU Capacity Auction (demo)", page_icon="⚖️", layout="wide")
@@ -59,6 +67,22 @@ with st.sidebar:
     hide_academic = st.checkbox(
         "Remove university / regional sellers",
         help="See what happens to price and volume if idle academic and regional capacity is not listed.",
+    )
+    st.divider()
+    st.subheader("Exchange fees")
+    provider_fee_pct = st.number_input(
+        "Provider fee (%)", min_value=0.0, max_value=20.0,
+        value=float(DEFAULT_PROVIDER_FEE_PCT), step=0.5, format="%.1f",
+        help="Percent of each cleared contract's value, deducted from what sellers receive.",
+    )
+    buyer_fee_pct = st.number_input(
+        "Buyer fee (%)", min_value=0.0, max_value=20.0,
+        value=float(DEFAULT_BUYER_FEE_PCT), step=0.5, format="%.1f",
+        help="Optional percent of each cleared contract's value, paid on top by buyers.",
+    )
+    st.caption(
+        "Compute Exchange's real Dec 2026 auction charged providers 4% and buyers 0%. "
+        "The defaults here (3% provider, 0% buyer) are illustrative."
     )
     st.divider()
     st.subheader("Add a what-if order")
@@ -136,6 +160,65 @@ st.dataframe(
 st.caption(
     "Estimated contract value = traded GPUs × clearing price × contract hours "
     "(spot = 1 hour, 1-month = 730 hours, 12-month = 8,784 hours). Sample math only."
+)
+
+# ---------------- Exchange revenue ----------------
+revenue = exchange_revenue(results, Decimal(str(provider_fee_pct)), Decimal(str(buyer_fee_pct)))
+
+st.divider()
+st.subheader("Exchange revenue")
+e1, e2, e3, e4 = st.columns(4)
+e1.metric(
+    "Exchange revenue (this auction)",
+    "$%s" % format(revenue.exchange_revenue, ",.2f"),
+    help="Provider fees + buyer fees across all cleared products.",
+)
+e2.metric("Cleared contract value", "$%s" % format(revenue.contract_value, ",.0f"))
+e3.metric(
+    "Net payout to sellers",
+    "$%s" % format(revenue.seller_net, ",.0f"),
+    help="Cleared contract value minus provider fees.",
+)
+e4.metric(
+    "Buyers pay in total",
+    "$%s" % format(revenue.buyer_total, ",.0f"),
+    help="Cleared contract value plus buyer fees.",
+)
+rev_rows = []
+filled_by_product = {r.product: r.traded_qty for r in results}
+for pr in revenue.products:
+    rev_rows.append(
+        {
+            "Product": pr.product.key,
+            "GPUs filled": filled_by_product[pr.product],
+            "Contract value (USD)": float(pr.contract_value),
+            "Provider fee (USD)": float(pr.provider_fee),
+            "Buyer fee (USD)": float(pr.buyer_fee),
+            "Exchange revenue (USD)": float(pr.exchange_revenue),
+            "Net to sellers (USD)": float(pr.seller_net),
+        }
+    )
+st.dataframe(
+    pd.DataFrame(rev_rows),
+    hide_index=True,
+    width="stretch",
+    column_config={
+        "Product": st.column_config.TextColumn(width="medium"),
+        **{
+            c: st.column_config.NumberColumn(format="$%,.2f")
+            for c in (
+                "Contract value (USD)", "Provider fee (USD)", "Buyer fee (USD)",
+                "Exchange revenue (USD)", "Net to sellers (USD)",
+            )
+        },
+    },
+)
+st.caption(
+    "Contract value = clearing price × GPUs filled × term hours "
+    "(spot = 1 illustrative hour, 1-month = 730 hours, 12-month = 8,784 hours). "
+    "Exchange revenue = %s%% provider fee + %s%% buyer fee of each cleared contract. "
+    "A product with no cross earns $0. Fees are illustrative; no real money moves."
+    % (revenue.provider_fee_pct.normalize(), revenue.buyer_fee_pct.normalize())
 )
 
 # ---------------- Per-product view ----------------

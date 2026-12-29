@@ -123,6 +123,97 @@ class ProductResult:
         return (total * self.product.hours).quantize(CENT)
 
 
+# ---------------- Exchange fees (business model, illustrative) ----------------
+
+DEFAULT_PROVIDER_FEE_PCT = Decimal("3")
+DEFAULT_BUYER_FEE_PCT = Decimal("0")
+
+
+def _check_fee_pct(name: str, pct: Decimal) -> Decimal:
+    pct = Decimal(str(pct))
+    if pct < 0 or pct > 100:
+        raise ValueError(f"{name} must be between 0 and 100")
+    return pct
+
+
+@dataclass(frozen=True)
+class ProductRevenue:
+    """Exchange fee math for one cleared (or uncleared) product."""
+
+    product: Product
+    contract_value: Decimal  # clearing price x GPUs filled x term hours
+    provider_fee: Decimal  # paid by sellers, deducted from their payout
+    buyer_fee: Decimal  # paid by buyers, added on top of the contract value
+    exchange_revenue: Decimal  # provider fee + buyer fee
+    seller_net: Decimal  # contract value - provider fee
+
+
+@dataclass(frozen=True)
+class AuctionRevenue:
+    products: list[ProductRevenue]
+    provider_fee_pct: Decimal
+    buyer_fee_pct: Decimal
+
+    @property
+    def contract_value(self) -> Decimal:
+        return sum((p.contract_value for p in self.products), Decimal("0"))
+
+    @property
+    def provider_fees(self) -> Decimal:
+        return sum((p.provider_fee for p in self.products), Decimal("0"))
+
+    @property
+    def buyer_fees(self) -> Decimal:
+        return sum((p.buyer_fee for p in self.products), Decimal("0"))
+
+    @property
+    def exchange_revenue(self) -> Decimal:
+        return sum((p.exchange_revenue for p in self.products), Decimal("0"))
+
+    @property
+    def seller_net(self) -> Decimal:
+        return sum((p.seller_net for p in self.products), Decimal("0"))
+
+    @property
+    def buyer_total(self) -> Decimal:
+        return self.contract_value + self.buyer_fees
+
+
+def exchange_revenue(
+    results: Iterable[ProductResult],
+    provider_fee_pct: Decimal | float | str = DEFAULT_PROVIDER_FEE_PCT,
+    buyer_fee_pct: Decimal | float | str = DEFAULT_BUYER_FEE_PCT,
+) -> AuctionRevenue:
+    """Exchange revenue for an auction: a percentage of every cleared contract.
+
+    For each product, contract value = clearing price x GPUs filled x term hours
+    (the same estimate as ProductResult.notional: spot = 1 illustrative hour,
+    1-month = 730 hours, 12-month = 8,784 hours). The provider fee is a percent
+    of that value, taken out of what sellers receive; the optional buyer fee is
+    a percent of that value, paid on top by buyers. A product that did not
+    clear has a contract value of 0 and earns nothing. Fees are rounded
+    half-up to the cent per product, then summed.
+    """
+    provider = _check_fee_pct("provider fee %", provider_fee_pct)
+    buyer = _check_fee_pct("buyer fee %", buyer_fee_pct)
+    rows = []
+    for r in results:
+        value = r.notional
+        p_fee = (value * provider / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+        b_fee = (value * buyer / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+        rows.append(
+            ProductRevenue(
+                product=r.product,
+                contract_value=value,
+                provider_fee=p_fee,
+                buyer_fee=b_fee,
+                exchange_revenue=p_fee + b_fee,
+                seller_net=value - p_fee,
+            )
+        )
+    return AuctionRevenue(rows, provider, buyer)
+
+
 def midpoint(a: Decimal, b: Decimal) -> Decimal:
     return ((a + b) / 2).quantize(CENT, rounding=ROUND_HALF_UP)
 

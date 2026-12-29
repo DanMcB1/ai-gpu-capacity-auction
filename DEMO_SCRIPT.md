@@ -20,6 +20,8 @@ The chart shows the same thing: demand steps down, supply steps up, and they cro
 
 One product, H100 one-month in US-East, doesn't cross at all, so nothing trades. That's honest too.
 
+And the exchange gets paid too: with a 3 percent provider fee, this sample auction earns the exchange about 107,700 dollars, and sellers still get the rest.
+
 I also added a niche angle: idle university and regional data center capacity. If I remove those sellers, you can see how supply changes the price. And I can add a what-if order to show how one new bid moves the result."
 
 ---

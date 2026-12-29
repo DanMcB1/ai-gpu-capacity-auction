@@ -70,6 +70,8 @@ The 5.60 bid matches the 4.60 ask (16 GPUs), and the 5.20 bid matches the 4.80 a
 - **Supply and demand step chart**: demand steps down from the highest bid, supply steps up from the lowest ask, and lines mark the clearing price and traded quantity.
 - **What-if orders**: add a bid or ask in the sidebar and watch the clearing change.
 - **University / regional toggle**: remove that supply and re-clear.
+- **Exchange fees** (sidebar): set a provider fee % and a buyer fee %, and see what the exchange earns.
+- **Exchange revenue**: total exchange revenue for the auction, cleared contract value, net payout to sellers, buyers' total, and a per-product revenue table.
 
 ## Quick start
 
@@ -92,7 +94,38 @@ Run the checks:
 python -m unittest discover -s tests
 ```
 
-The tests cover an empty book, a one-sided book, no cross, exact cross, midpoint rounding, partial fills on the bid and ask side, price-time tie-breaks, multiple products, limit checks, and the sample book.
+The tests cover an empty book, a one-sided book, no cross, exact cross, midpoint rounding, partial fills on the bid and ask side, price-time tie-breaks, multiple products, limit checks, the sample book, and the exchange fee math (zero fee, basic math, a no-cross product, both fees combined).
+
+## Business model / exchange revenue
+
+A real exchange would earn a percentage of every cleared contract. The demo shows this with two sidebar settings:
+
+- **Provider fee** (default 3%): taken out of what sellers receive.
+- **Buyer fee** (default 0%): optional, paid on top by buyers.
+
+For reference, Compute Exchange's real December 2026 auction charged providers 4% and buyers 0% ([how the auction works](https://compute.exchange/blogs/how-the-gtc-dc-capacity-auction-works)). The defaults here are illustrative, not a pricing recommendation.
+
+**The math** (pure function `exchange_revenue` in `auction/clearing.py`):
+
+- Contract value per product = clearing price × GPUs filled × term hours.
+- Term hours: **spot = 1 hour** (an illustrative stand-in, since spot has no fixed term), **1-month = 730 hours**, **12-month = 8,784 hours** (366 days × 24, a leap year).
+- Provider fee = contract value × provider fee %. Buyer fee = contract value × buyer fee %.
+- Exchange revenue = provider fee + buyer fee. Net payout to sellers = contract value − provider fee.
+- A product with no cross earns $0. Fees are rounded half-up to the cent per product, then summed.
+
+**Sample auction at the defaults (3% provider, 0% buyer):**
+
+| Product | Contract value | Exchange revenue (3%) |
+| --- | --- | --- |
+| B200, US-East, 12-month, 8x | $1,756,800.00 | $52,704.00 |
+| B300, US-East, 12-month, 8x | $1,827,072.00 | $54,812.16 |
+| H100, US-Central, spot, 8x | $147.20 | $4.42 |
+| A100, US-Central, spot, 1x | $12.65 | $0.38 |
+| L40S, US-West, 1-month, 1x | $6,059.00 | $181.77 |
+| H100, US-East, 1-month, 8x (no cross) | $0.00 | $0.00 |
+| **Total** | **$3,590,090.85** | **$107,702.73** |
+
+Sellers would net $3,482,388.12. All figures are sample data; no real money moves.
 
 ## How it would be deployed
 
@@ -113,7 +146,7 @@ For an FDE, the value is turning a vague "we have idle GPUs" problem into a stan
 - The midpoint rule is one reasonable choice. Real auctions add rules for ties in volume and price, and this demo does not model those.
 - Sample prices are illustrative and loosely based on one reported auction. They are not live market data.
 - Contract value is an estimate: traded GPUs × clearing price × fixed hours per term (spot counted as 1 hour).
-- No fees, taxes, network or storage specs, or service-level differences between sellers.
+- Fees are a simple percentage of contract value. No taxes, tiered pricing, minimum fees, network or storage specs, or service-level differences between sellers.
 - The fictional university and regional sellers are an illustration only.
 
 ## Project layout
@@ -126,7 +159,7 @@ ai-gpu-capacity-auction/
   README.md
   LICENSE                   MIT, Copyright (c) 2026 Daniel McBrearty
   DEMO_SCRIPT.md            ~1-minute talk track for interviews
-  auction/clearing.py       Products, orders, uniform-price clearing rule
+  auction/clearing.py       Products, orders, uniform-price clearing rule, exchange fees
   auction/loader.py         Sample order book loader
   data/sample_order_book.csv  Sample bids and asks (labeled sample)
   screenshots/              App screenshot

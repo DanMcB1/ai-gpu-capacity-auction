@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 from decimal import Decimal
 
-from auction.clearing import Order, Product, clear_all, clear_product, midpoint
+from auction.clearing import Order, Product, clear_all, clear_product, exchange_revenue, midpoint
 from auction.loader import load_orders
 
 B200 = Product("B200", "US-East", "12-month", 8)
@@ -207,6 +207,66 @@ class ValidationTests(unittest.TestCase):
     def test_rejects_non_positive_quantity(self):
         with self.assertRaises(ValueError):
             order("X", "bid", "1.00", 0, product=A100)
+
+
+class ExchangeRevenueTests(unittest.TestCase):
+    def cleared(self):
+        # B200 12-month: 40 GPUs at $5.00 -> 40 x 5.00 x 8,784 = $1,756,800.00
+        return clear_product(
+            B200,
+            [order("B1", "bid", "5.20", 40), order("S1", "ask", "4.80", 40)],
+        )
+
+    def no_cross(self):
+        return clear_product(
+            H100,
+            [order("B2", "bid", "1.50", 16, product=H100), order("S2", "ask", "3.00", 16, product=H100)],
+        )
+
+    def test_zero_fee_earns_nothing(self):
+        rev = exchange_revenue([self.cleared()], 0, 0)
+        self.assertEqual(rev.exchange_revenue, Decimal("0.00"))
+        self.assertEqual(rev.seller_net, Decimal("1756800.00"))
+
+    def test_basic_provider_fee_math(self):
+        r = self.cleared()
+        self.assertEqual(r.notional, Decimal("1756800.00"))
+        rev = exchange_revenue([r], 3, 0)
+        row = rev.products[0]
+        self.assertEqual(row.contract_value, Decimal("1756800.00"))
+        self.assertEqual(row.provider_fee, Decimal("52704.00"))
+        self.assertEqual(row.buyer_fee, Decimal("0.00"))
+        self.assertEqual(rev.exchange_revenue, Decimal("52704.00"))
+        self.assertEqual(rev.seller_net, Decimal("1704096.00"))
+
+    def test_no_cross_product_earns_zero(self):
+        r = self.no_cross()
+        self.assertFalse(r.cleared)
+        rev = exchange_revenue([r], 3, 2)
+        self.assertEqual(rev.products[0].exchange_revenue, Decimal("0"))
+        self.assertEqual(rev.exchange_revenue, Decimal("0"))
+
+    def test_both_fees_combined(self):
+        rev = exchange_revenue([self.cleared(), self.no_cross()], 3, 1)
+        self.assertEqual(rev.provider_fees, Decimal("52704.00"))
+        self.assertEqual(rev.buyer_fees, Decimal("17568.00"))
+        self.assertEqual(rev.exchange_revenue, Decimal("70272.00"))
+        self.assertEqual(rev.seller_net, Decimal("1704096.00"))
+        self.assertEqual(rev.buyer_total, Decimal("1774368.00"))
+
+    def test_sample_auction_total_at_default_fees(self):
+        rev = exchange_revenue(clear_all(load_orders()))
+        self.assertEqual(rev.provider_fee_pct, Decimal("3"))
+        self.assertEqual(rev.buyer_fee_pct, Decimal("0"))
+        self.assertEqual(rev.contract_value, Decimal("3590090.85"))
+        self.assertEqual(rev.exchange_revenue, Decimal("107702.73"))
+        self.assertEqual(rev.seller_net, Decimal("3482388.12"))
+
+    def test_rejects_fee_outside_0_to_100(self):
+        with self.assertRaises(ValueError):
+            exchange_revenue([self.cleared()], -1, 0)
+        with self.assertRaises(ValueError):
+            exchange_revenue([self.cleared()], 3, 101)
 
 
 if __name__ == "__main__":
