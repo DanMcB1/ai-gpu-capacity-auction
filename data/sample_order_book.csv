@@ -1,0 +1,37 @@
+order_id,side,participant,seller_type,gpu,region,term,node_size,price,quantity,submitted_at
+S-001,ask,Northwind Cloud (sample),cloud,B200,US-East,12-month,8,4.60,16,2026-12-02T09:05
+S-002,ask,Midwest University Research Computing (sample),university,B200,US-East,12-month,8,4.80,24,2026-12-02T09:12
+S-003,ask,Lakeside Regional Data Center (sample),regional,B200,US-East,12-month,8,5.10,16,2026-12-02T09:20
+S-004,ask,Harbor GPU Hosting (sample),cloud,B200,US-East,12-month,8,5.40,32,2026-12-02T09:31
+B-001,bid,Frontier Model Lab (sample),,B200,US-East,12-month,8,5.60,16,2026-12-02T09:08
+B-002,bid,Lakeside Auto Group AI team (sample),,B200,US-East,12-month,8,5.20,24,2026-12-02T09:15
+B-003,bid,Cascade Vision Startup (sample),,B200,US-East,12-month,8,5.00,16,2026-12-02T09:40
+B-004,bid,Meridian Analytics (sample),,B200,US-East,12-month,8,4.70,16,2026-12-02T10:02
+S-011,ask,Northwind Cloud (sample),cloud,B300,US-East,12-month,8,6.10,16,2026-12-02T09:06
+S-012,ask,Harbor GPU Hosting (sample),cloud,B300,US-East,12-month,8,6.40,16,2026-12-02T09:18
+S-013,ask,Summit Regional Compute (sample),regional,B300,US-East,12-month,8,6.90,16,2026-12-02T09:44
+B-011,bid,Frontier Model Lab (sample),,B300,US-East,12-month,8,7.10,16,2026-12-02T09:10
+B-012,bid,Orion Research Group (sample),,B300,US-East,12-month,8,6.60,16,2026-12-02T09:25
+B-013,bid,Cascade Vision Startup (sample),,B300,US-East,12-month,8,6.20,16,2026-12-02T09:50
+S-021,ask,Midwest University Research Computing (sample),university,H100,US-Central,spot,8,1.90,32,2026-12-02T09:03
+S-022,ask,Lakeside Regional Data Center (sample),regional,H100,US-Central,spot,8,2.10,16,2026-12-02T09:14
+S-023,ask,Northwind Cloud (sample),cloud,H100,US-Central,spot,8,2.30,16,2026-12-02T09:14
+S-024,ask,Harbor GPU Hosting (sample),cloud,H100,US-Central,spot,8,2.80,24,2026-12-02T09:35
+B-021,bid,Meridian Analytics (sample),,H100,US-Central,spot,8,2.60,24,2026-12-02T09:09
+B-022,bid,Cascade Vision Startup (sample),,H100,US-Central,spot,8,2.30,24,2026-12-02T09:22
+B-023,bid,Lakeside Auto Group AI team (sample),,H100,US-Central,spot,8,2.30,16,2026-12-02T09:48
+B-024,bid,Orion Research Group (sample),,H100,US-Central,spot,8,1.80,8,2026-12-02T10:05
+S-031,ask,Summit Regional Compute (sample),regional,H100,US-East,1-month,8,2.90,16,2026-12-02T09:07
+S-032,ask,Northwind Cloud (sample),cloud,H100,US-East,1-month,8,3.10,16,2026-12-02T09:19
+B-031,bid,Meridian Analytics (sample),,H100,US-East,1-month,8,2.70,16,2026-12-02T09:26
+B-032,bid,Cascade Vision Startup (sample),,H100,US-East,1-month,8,2.50,8,2026-12-02T09:33
+S-041,ask,Midwest University Research Computing (sample),university,A100,US-Central,spot,1,0.95,6,2026-12-02T09:04
+S-042,ask,Lakeside Regional Data Center (sample),regional,A100,US-Central,spot,1,1.10,8,2026-12-02T09:16
+S-043,ask,Harbor GPU Hosting (sample),cloud,A100,US-Central,spot,1,1.35,8,2026-12-02T09:29
+B-041,bid,Orion Research Group (sample),,A100,US-Central,spot,1,1.40,4,2026-12-02T09:11
+B-042,bid,Lakeside Auto Group AI team (sample),,A100,US-Central,spot,1,1.20,7,2026-12-02T09:21
+B-043,bid,Meridian Analytics (sample),,A100,US-Central,spot,1,1.00,5,2026-12-02T09:52
+S-051,ask,Summit Regional Compute (sample),regional,L40S,US-West,1-month,1,0.80,10,2026-12-02T09:13
+S-052,ask,Harbor GPU Hosting (sample),cloud,L40S,US-West,1-month,1,0.90,10,2026-12-02T09:27
+B-051,bid,Cascade Vision Startup (sample),,L40S,US-West,1-month,1,0.95,8,2026-12-02T09:17
+B-052,bid,Meridian Analytics (sample),,L40S,US-West,1-month,1,0.85,6,2026-12-02T09:41
